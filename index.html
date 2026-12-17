@@ -133,4 +133,688 @@
       font-size: 0.62rem;
       color: #94a3b8;
       text-transform: uppercase;
-      
+      letter-spacing: 0.5px;
+    }
+
+    .stat-value {
+      font-size: 0.98rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #f8fafc;
+    }
+
+    .board-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+    }
+
+    .board-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      background: #0b1120;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid #334155;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .board {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .tile {
+      position: absolute;
+      border-radius: 5px;
+      border: 1px solid rgba(15, 23, 42, 0.75);
+      background-repeat: no-repeat;
+      cursor: grab;
+      transition: left 0.16s ease, top 0.16s ease, transform 0.12s ease, box-shadow 0.12s ease;
+      overflow: hidden;
+      touch-action: none;
+      z-index: 1;
+    }
+
+    .tile.selected {
+      z-index: 5;
+      box-shadow: 0 0 0 3px #38bdf8 inset, 0 6px 18px rgba(0, 0, 0, 0.55);
+    }
+
+    .tile.dragging {
+      cursor: grabbing;
+      transition: none;
+      z-index: 20;
+      transform: scale(1.04);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.65), 0 0 0 2px #38bdf8;
+    }
+
+    .tile.drop-target {
+      box-shadow: 0 0 0 3px #22c55e inset;
+      z-index: 6;
+    }
+
+    .tile-number {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 4px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .tile-number.hidden {
+      display: none;
+    }
+
+    .preview-overlay {
+      position: absolute;
+      inset: 0;
+      background-color: #0f172a;
+      background-size: cover;
+      background-position: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 30;
+    }
+
+    .preview-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .error-box {
+      display: none;
+      background: #451a03;
+      border: 1px solid #f59e0b;
+      color: #fde68a;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 0.72rem;
+      color: #94a3b8;
+      flex-shrink: 0;
+    }
+
+    /* Modal wygranej */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.84);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 340px;
+      background: #1e293b;
+      border: 1px solid #38bdf8;
+      border-radius: 18px;
+      padding: 20px 16px;
+      text-align: center;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal h2 {
+      font-size: 1.35rem;
+      margin-bottom: 6px;
+      color: #38bdf8;
+    }
+
+    .modal p {
+      font-size: 0.92rem;
+      color: #cbd5e1;
+      margin-bottom: 14px;
+    }
+
+    .modal-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .modal-stat {
+      background: #0f172a;
+      border-radius: 12px;
+      padding: 10px;
+      border: 1px solid #334155;
+    }
+
+    .modal-stat span {
+      display: block;
+      font-size: 0.7rem;
+      color: #94a3b8;
+      text-transform: uppercase;
+    }
+
+    .modal-stat strong {
+      font-size: 1.2rem;
+      color: #f8fafc;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .modal-actions button {
+      flex: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>🧩 Układanka na czas</h1>
+      <div class="header-actions">
+        <button class="btn-icon" id="fullscreenBtn" title="Pełny ekran" aria-label="Pełny ekran">⛶</button>
+      </div>
+    </div>
+
+    <div class="error-box" id="errorBox">
+      Nie udało się wczytać pliku <strong>puzzle.jpg</strong>. Sprawdź, czy znajduje się w tym samym folderze co index.html.
+    </div>
+
+    <div class="controls-row">
+      <select id="levelSelect" aria-label="Poziom trudności">
+        <option value="3">Łatwy (3×3 — 9 kawałków)</option>
+        <option value="4" selected>Średni (4×4 — 16 kawałków)</option>
+        <option value="5">Trudny (5×5 — 25 kawałków)</option>
+        <option value="6">Ekspert (6×6 — 36 kawałków)</option>
+        <option value="7">Mistrz (7×7 — 49 kawałków)</option>
+      </select>
+      <button class="btn-primary" id="newGameBtn">Nowa gra</button>
+    </div>
+
+    <div class="controls-row-2">
+      <button id="toggleNumbersBtn" class="btn-active">Numery: WŁ.</button>
+      <button id="previewBtn">Podgląd</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat-box">
+        <div class="stat-label">Czas</div>
+        <div class="stat-value" id="timeDisplay">00:00</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Ruchy</div>
+        <div class="stat-value" id="movesDisplay">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Rekord</div>
+        <div class="stat-value" id="bestDisplay">—</div>
+      </div>
+    </div>
+
+    <div class="board-stage" id="boardStage">
+      <div class="board-wrap" id="boardWrap">
+        <div class="board" id="board"></div>
+        <div class="preview-overlay" id="previewOverlay"></div>
+      </div>
+    </div>
+
+    <div class="hint">Przeciągnij kafelek na inne miejsce (lub kliknij dwa), aby je zamienić.</div>
+  </div>
+
+  <div class="modal-backdrop" id="winModal">
+    <div class="modal">
+      <h2>Brawo! 🎉</h2>
+      <p id="winMessage">Udało Ci się ułożyć zdjęcie!</p>
+      <div class="modal-stats">
+        <div class="modal-stat">
+          <span>Czas</span>
+          <strong id="winTime">00:00</strong>
+        </div>
+        <div class="modal-stat">
+          <span>Ruchy</span>
+          <strong id="winMoves">0</strong>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="closeModalBtn">Zobacz obrazek</button>
+        <button class="btn-primary" id="playAgainBtn">Zagraj jeszcze raz</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const IMAGE_SRC = "puzzle.jpg";
+
+    const boardStageEl = document.getElementById("boardStage");
+    const boardWrapEl = document.getElementById("boardWrap");
+    const boardEl = document.getElementById("board");
+    const previewOverlayEl = document.getElementById("previewOverlay");
+    const levelSelectEl = document.getElementById("levelSelect");
+    const newGameBtn = document.getElementById("newGameBtn");
+    const toggleNumbersBtn = document.getElementById("toggleNumbersBtn");
+    const previewBtn = document.getElementById("previewBtn");
+    const fullscreenBtn = document.getElementById("fullscreenBtn");
+    const timeDisplayEl = document.getElementById("timeDisplay");
+    const movesDisplayEl = document.getElementById("movesDisplay");
+    const bestDisplayEl = document.getElementById("bestDisplay");
+    const errorBoxEl = document.getElementById("errorBox");
+
+    const winModalEl = document.getElementById("winModal");
+    const winMessageEl = document.getElementById("winMessage");
+    const winTimeEl = document.getElementById("winTime");
+    const winMovesEl = document.getElementById("winMoves");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const playAgainBtn = document.getElementById("playAgainBtn");
+
+    let gridSize = parseInt(levelSelectEl.value, 10);
+    let tiles = []; // indeks = pozycja na planszy (0..n-1), wartość = docelowe ID kafelka (0..n-1)
+    let tileElements = {};
+    let showNumbers = true;
+    let moves = 0;
+    let seconds = 0;
+    let timerInterval = null;
+    let hasStarted = false;
+    let isSolved = false;
+    let isPreviewVisible = false;
+    let imageRatio = 3 / 4; // domyślne pionowe proporcje
+
+    // Stan przeciągania i zaznaczania
+    let selectedTileId = null;
+    let dragState = null;
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function getBestKey(size) {
+      return `wzg_swap_best_${size}`;
+    }
+
+    function loadBest() {
+      const saved = localStorage.getItem(getBestKey(gridSize));
+      bestDisplayEl.textContent = saved ? formatTime(parseInt(saved, 10)) : "—";
+    }
+
+    function saveBestIfBetter(sec) {
+      const key = getBestKey(gridSize);
+      const saved = localStorage.getItem(key);
+      if (!saved || sec < parseInt(saved, 10)) {
+        localStorage.setItem(key, String(sec));
+        bestDisplayEl.textContent = formatTime(sec);
+        return true;
+      }
+      return false;
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      timerInterval = setInterval(() => {
+        seconds++;
+        timeDisplayEl.textContent = formatTime(seconds);
+      }, 1000);
+    }
+
+    function resetStats() {
+      stopTimer();
+      moves = 0;
+      seconds = 0;
+      hasStarted = false;
+      isSolved = false;
+      selectedTileId = null;
+      dragState = null;
+      timeDisplayEl.textContent = "00:00";
+      movesDisplayEl.textContent = "0";
+      loadBest();
+    }
+
+    // Dopasowuje rozmiar planszy, aby maksymalnie wypełniła wolne miejsce bez ucinania
+    function fitBoardToStage() {
+      const stageRect = boardStageEl.getBoundingClientRect();
+      if (stageRect.width === 0 || stageRect.height === 0) return;
+
+      const stageRatio = stageRect.width / stageRect.height;
+      let targetW, targetH;
+
+      if (stageRatio > imageRatio) {
+        targetH = stageRect.height;
+        targetW = targetH * imageRatio;
+      } else {
+        targetW = stageRect.width;
+        targetH = targetW / imageRatio;
+      }
+
+      boardWrapEl.style.width = `${Math.floor(targetW)}px`;
+      boardWrapEl.style.height = `${Math.floor(targetH)}px`;
+    }
+
+    function checkImage() {
+      const img = new Image();
+      img.onload = () => {
+        errorBoxEl.style.display = "none";
+        if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+          imageRatio = img.naturalWidth / img.naturalHeight;
+        }
+        previewOverlayEl.style.backgroundImage = `url('${IMAGE_SRC}')`;
+        fitBoardToStage();
+        renderPositions();
+      };
+      img.onerror = () => {
+        errorBoxEl.style.display = "block";
+        fitBoardToStage();
+      };
+      img.src = IMAGE_SRC;
+    }
+
+    function initGame() {
+      gridSize = parseInt(levelSelectEl.value, 10);
+      resetStats();
+      isPreviewVisible = false;
+      previewOverlayEl.classList.remove("visible");
+      previewBtn.classList.remove("btn-active");
+      winModalEl.classList.remove("show");
+
+      const total = gridSize * gridSize;
+      tiles = Array.from({ length: total }, (_, i) => i);
+      shuffleTiles();
+      buildBoardDOM();
+      fitBoardToStage();
+      renderPositions();
+    }
+
+    function shuffleTiles() {
+      for (let i = tiles.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
+      }
+      if (checkSolvedState()) shuffleTiles();
+    }
+
+    function buildBoardDOM() {
+      boardEl.innerHTML = "";
+      tileElements = {};
+      const pct = 100 / gridSize;
+      const total = gridSize * gridSize;
+
+      for (let tileId = 0; tileId < total; tileId++) {
+        const el = document.createElement("div");
+        el.className = "tile";
+        el.style.width = `calc(${pct}% - 2px)`;
+        el.style.height = `calc(${pct}% - 2px)`;
+        el.style.backgroundImage = `url('${IMAGE_SRC}')`;
+        el.style.backgroundSize = `${gridSize * 100}% ${gridSize * 100}%`;
+
+        const targetRow = Math.floor(tileId / gridSize);
+        const targetCol = tileId % gridSize;
+        const posX = gridSize > 1 ? (targetCol / (gridSize - 1)) * 100 : 0;
+        const posY = gridSize > 1 ? (targetRow / (gridSize - 1)) * 100 : 0;
+        el.style.backgroundPosition = `${posX}% ${posY}%`;
+
+        const numEl = document.createElement("div");
+        numEl.className = showNumbers ? "tile-number" : "tile-number hidden";
+        numEl.textContent = tileId + 1;
+        el.appendChild(numEl);
+
+        el.addEventListener("pointerdown", (e) => onPointerDown(e, tileId));
+        boardEl.appendChild(el);
+        tileElements[tileId] = el;
+      }
+    }
+
+    function renderPositions() {
+      const pct = 100 / gridSize;
+      for (let pos = 0; pos < tiles.length; pos++) {
+        const tileId = tiles[pos];
+        const el = tileElements[tileId];
+        if (!el) continue;
+        const row = Math.floor(pos / gridSize);
+        const col = pos % gridSize;
+        el.style.left = `calc(${col * pct}% + 1px)`;
+        el.style.top = `calc(${row * pct}% + 1px)`;
+      }
+    }
+
+    function clearHighlights() {
+      Object.values(tileElements).forEach((el) => {
+        el.classList.remove("drop-target", "selected", "dragging");
+      });
+    }
+
+    function getPosFromPoint(clientX, clientY) {
+      const rect = boardEl.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      if (x < 0 || y < 0 || x >= rect.width || y >= rect.height) return -1;
+      const col = Math.floor((x / rect.width) * gridSize);
+      const row = Math.floor((y / rect.height) * gridSize);
+      return row * gridSize + col;
+    }
+
+    function swapPositions(posA, posB) {
+      if (posA === posB || posA < 0 || posB < 0) return;
+
+      if (!hasStarted) {
+        hasStarted = true;
+        startTimer();
+      }
+
+      [tiles[posA], tiles[posB]] = [tiles[posB], tiles[posA]];
+      moves++;
+      movesDisplayEl.textContent = String(moves);
+      renderPositions();
+
+      if (checkSolvedState()) {
+        isSolved = true;
+        stopTimer();
+        const isRecord = saveBestIfBetter(seconds);
+        winTimeEl.textContent = formatTime(seconds);
+        winMovesEl.textContent = String(moves);
+        winMessageEl.textContent = isRecord
+          ? "Nowy rekord na tym poziomie! Pochwal się wynikiem w komentarzu."
+          : "Udało Ci się ułożyć zdjęcie! Pochwal się wynikiem w komentarzu.";
+        setTimeout(() => winModalEl.classList.add("show"), 250);
+      }
+    }
+
+    function onPointerDown(e, tileId) {
+      if (isSolved || isPreviewVisible || dragState) return;
+      e.preventDefault();
+
+      const el = tileElements[tileId];
+      const startPos = tiles.indexOf(tileId);
+      const boardRect = boardEl.getBoundingClientRect();
+      const tileRect = el.getBoundingClientRect();
+
+      dragState = {
+        pointerId: e.pointerId,
+        tileId,
+        startPos,
+        startX: e.clientX,
+        startY: e.clientY,
+        offsetX: e.clientX - tileRect.left,
+        offsetY: e.clientY - tileRect.top,
+        boardRect,
+        moved: false,
+        targetPos: -1
+      };
+
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch (_) {}
+
+      el.addEventListener("pointermove", onPointerMove);
+      el.addEventListener("pointerup", onPointerUp);
+      el.addEventListener("pointercancel", onPointerUp);
+    }
+
+    function onPointerMove(e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      e.preventDefault();
+
+      const dx = e.clientX - dragState.startX;
+      const dy = e.clientY - dragState.startY;
+      const el = tileElements[dragState.tileId];
+
+      if (!dragState.moved && Math.hypot(dx, dy) > 8) {
+        dragState.moved = true;
+        selectedTileId = null;
+        clearHighlights();
+        el.classList.add("dragging");
+      }
+
+      if (!dragState.moved) return;
+
+      const x = e.clientX - dragState.boardRect.left - dragState.offsetX;
+      const y = e.clientY - dragState.boardRect.top - dragState.offsetY;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+
+      // Podświetl kafelek, nad którym znajduje się palec
+      Object.values(tileElements).forEach((t) => t.classList.remove("drop-target"));
+      const hoverPos = getPosFromPoint(e.clientX, e.clientY);
+      dragState.targetPos = hoverPos;
+      if (hoverPos !== -1 && hoverPos !== dragState.startPos) {
+        const targetTileId = tiles[hoverPos];
+        tileElements[targetTileId].classList.add("drop-target");
+      }
+    }
+
+    function onPointerUp(e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+
+      const { tileId, startPos, moved, targetPos } = dragState;
+      const el = tileElements[tileId];
+
+      el.removeEventListener("pointermove", onPointerMove);
+      el.removeEventListener("pointerup", onPointerUp);
+      el.removeEventListener("pointercancel", onPointerUp);
+      try {
+        el.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+
+      dragState = null;
+      el.classList.remove("dragging");
+      Object.values(tileElements).forEach((t) => t.classList.remove("drop-target"));
+
+      if (moved) {
+        if (targetPos !== -1 && targetPos !== startPos) {
+          swapPositions(startPos, targetPos);
+        } else {
+          renderPositions();
+        }
+      } else {
+        // Obsługa alternatywna: kliknij dwa kafelki, żeby je zamienić
+        if (selectedTileId === null) {
+          selectedTileId = tileId;
+          el.classList.add("selected");
+        } else if (selectedTileId === tileId) {
+          selectedTileId = null;
+          el.classList.remove("selected");
+        } else {
+          const posA = tiles.indexOf(selectedTileId);
+          const posB = tiles.indexOf(tileId);
+          selectedTileId = null;
+          clearHighlights();
+          swapPositions(posA, posB);
+        }
+      }
+    }
+
+    function checkSolvedState() {
+      for (let i = 0; i < tiles.length; i++) {
+        if (tiles[i] !== i) return false;
+      }
+      return true;
+    }
+
+    function toggleFullscreen() {
+      const docEl = document.documentElement;
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        if (docEl.requestFullscreen) {
+          docEl.requestFullscreen().catch(() => {});
+        } else if (docEl.webkitRequestFullscreen) {
+          docEl.webkitRequestFullscreen();
+        }
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      }
+    }
+
+    levelSelectEl.addEventListener("change", initGame);
+    newGameBtn.addEventListener("click", initGame);
+    fullscreenBtn.addEventListener("click", toggleFullscreen);
+
+    toggleNumbersBtn.addEventListener("click", () => {
+      showNumbers = !showNumbers;
+      toggleNumbersBtn.textContent = showNumbers ? "Numery: WŁ." : "Numery: WYŁ.";
+      toggleNumbersBtn.classList.toggle("btn-active", showNumbers);
+      document.querySelectorAll(".tile-number").forEach((el) => {
+        el.classList.toggle("hidden", !showNumbers);
+      });
+    });
+
+    previewBtn.addEventListener("click", () => {
+      isPreviewVisible = !isPreviewVisible;
+      previewOverlayEl.classList.toggle("visible", isPreviewVisible);
+      previewBtn.classList.toggle("btn-active", isPreviewVisible);
+    });
+
+    previewOverlayEl.addEventListener("click", () => {
+      isPreviewVisible = false;
+      previewOverlayEl.classList.remove("visible");
+      previewBtn.classList.remove("btn-active");
+    });
+
+    closeModalBtn.addEventListener("click", () => {
+      winModalEl.classList.remove("show");
+    });
+
+    playAgainBtn.addEventListener("click", initGame);
+    window.addEventListener("resize", fitBoardToStage);
+
+    checkImage();
+    initGame();
+  </script>
+</body>
+</html>
