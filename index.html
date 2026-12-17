@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+m<!DOCTYPE html>
 <html lang="pl">
 <head>
   <meta charset="UTF-8" />
@@ -247,4 +247,622 @@
       background: #17140e;
       border: 1px solid #594b2f;
       border-radius: 16px;
-      padding: 18px 16px
+      padding: 18px 16px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal h2 {
+      font-size: 1.25rem;
+      color: #e6b44c;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .menu-field {
+      margin-bottom: 10px;
+    }
+
+    .menu-label {
+      display: block;
+      font-size: 0.72rem;
+      color: #b7ad9a;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 5px;
+    }
+
+    .menu-field select {
+      width: 100%;
+      padding: 10px 12px;
+    }
+
+    .menu-best {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0a0907;
+      border: 1px solid #30291b;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+    }
+
+    .menu-best strong {
+      color: #e6b44c;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .menu-grid button, .modal-btn-full {
+      padding: 10px 12px;
+    }
+
+    .modal-btn-full {
+      width: 100%;
+      margin-bottom: 8px;
+    }
+
+    .modal-btn-full:last-child {
+      margin-bottom: 0;
+    }
+
+    .win-text {
+      text-align: center;
+      font-size: 0.92rem;
+      color: #d6cfc2;
+      margin-bottom: 14px;
+    }
+
+    .win-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .win-stat {
+      background: #0a0907;
+      border: 1px solid #30291b;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .win-stat span {
+      display: block;
+      font-size: 0.68rem;
+      color: #b7ad9a;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .win-stat strong {
+      font-size: 1.2rem;
+      color: #e6b44c;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="stats-inline">
+        <span class="time-value" id="timeDisplay">0:00.0</span>
+        <span class="moves-value" id="movesDisplay">0 ruchów</span>
+      </div>
+      <div class="top-actions">
+        <button class="top-btn" id="previewBtn">Podgląd</button>
+        <button class="top-btn" id="menuBtn">Menu</button>
+      </div>
+    </div>
+
+    <div class="error-box" id="errorBox">
+      Nie udało się wczytać pliku <strong>puzzle.jpg</strong>.
+    </div>
+
+    <div class="board-stage" id="boardStage">
+      <div class="board-wrap" id="boardWrap">
+        <div class="board" id="board"></div>
+        <div class="preview-overlay" id="previewOverlay"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menu ustawień -->
+  <div class="modal-backdrop" id="menuModal">
+    <div class="modal">
+      <h2>Menu</h2>
+
+      <div class="menu-field">
+        <label class="menu-label" for="levelSelect">Poziom trudności</label>
+        <select id="levelSelect">
+          <option value="3">Łatwy (3×3 — 9 kawałków)</option>
+          <option value="4" selected>Średni (4×4 — 16 kawałków)</option>
+          <option value="5">Trudny (5×5 — 25 kawałków)</option>
+          <option value="6">Ekspert (6×6 — 36 kawałków)</option>
+          <option value="7">Mistrz (7×7 — 49 kawałków)</option>
+        </select>
+      </div>
+
+      <div class="menu-best">
+        <span>Rekord na tym poziomie</span>
+        <strong id="bestDisplay">—</strong>
+      </div>
+
+      <div class="menu-grid">
+        <button id="toggleNumbersBtn">Numery: WYŁ.</button>
+        <button id="fullscreenBtn">Pełny ekran</button>
+      </div>
+
+      <button class="modal-btn-full btn-gold" id="newGameBtn">Nowa gra</button>
+      <button class="modal-btn-full" id="closeMenuBtn">Wróć do gry</button>
+    </div>
+  </div>
+
+  <!-- Ekran wygranej -->
+  <div class="modal-backdrop" id="winModal">
+    <div class="modal">
+      <h2>Brawo!</h2>
+      <p class="win-text" id="winMessage">Udało Ci się ułożyć zdjęcie!</p>
+      <div class="win-stats">
+        <div class="win-stat">
+          <span>Czas</span>
+          <strong id="winTime">0:00.0</strong>
+        </div>
+        <div class="win-stat">
+          <span>Ruchy</span>
+          <strong id="winMoves">0</strong>
+        </div>
+      </div>
+      <div class="menu-grid">
+        <button id="closeWinBtn">Zobacz zdjęcie</button>
+        <button class="btn-gold" id="playAgainBtn">Jeszcze raz</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const IMAGE_SRC = "puzzle.jpg";
+
+    const boardStageEl = document.getElementById("boardStage");
+    const boardWrapEl = document.getElementById("boardWrap");
+    const boardEl = document.getElementById("board");
+    const previewOverlayEl = document.getElementById("previewOverlay");
+    const timeDisplayEl = document.getElementById("timeDisplay");
+    const movesDisplayEl = document.getElementById("movesDisplay");
+    const previewBtn = document.getElementById("previewBtn");
+    const menuBtn = document.getElementById("menuBtn");
+    const errorBoxEl = document.getElementById("errorBox");
+
+    const menuModalEl = document.getElementById("menuModal");
+    const levelSelectEl = document.getElementById("levelSelect");
+    const bestDisplayEl = document.getElementById("bestDisplay");
+    const toggleNumbersBtn = document.getElementById("toggleNumbersBtn");
+    const fullscreenBtn = document.getElementById("fullscreenBtn");
+    const newGameBtn = document.getElementById("newGameBtn");
+    const closeMenuBtn = document.getElementById("closeMenuBtn");
+
+    const winModalEl = document.getElementById("winModal");
+    const winMessageEl = document.getElementById("winMessage");
+    const winTimeEl = document.getElementById("winTime");
+    const winMovesEl = document.getElementById("winMoves");
+    const closeWinBtn = document.getElementById("closeWinBtn");
+    const playAgainBtn = document.getElementById("playAgainBtn");
+
+    let gridSize = parseInt(levelSelectEl.value, 10);
+    let tiles = [];
+    let tileElements = {};
+    let showNumbers = false;
+    let moves = 0;
+    let elapsedMs = 0;
+    let startTimestamp = 0;
+    let timerInterval = null;
+    let hasStarted = false;
+    let isSolved = false;
+    let isPreviewVisible = false;
+    let imageRatio = 3 / 4;
+
+    let selectedTileId = null;
+    let dragState = null;
+
+    function formatTime(ms) {
+      const totalTenths = Math.floor(ms / 100);
+      const tenths = totalTenths % 10;
+      const totalSeconds = Math.floor(totalTenths / 10);
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = String(totalSeconds % 60).padStart(2, "0");
+      return `${minutes}:${seconds}.${tenths}`;
+    }
+
+    function formatMoves(n) {
+      if (n === 1) return "1 ruch";
+      const mod10 = n % 10;
+      const mod100 = n % 100;
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+        return `${n} ruchy`;
+      }
+      return `${n} ruchów`;
+    }
+
+    function getBestKey(size) {
+      return `wzg_gold_best_ms_${size}`;
+    }
+
+    function loadBest() {
+      const saved = localStorage.getItem(getBestKey(gridSize));
+      bestDisplayEl.textContent = saved ? formatTime(parseInt(saved, 10)) : "—";
+    }
+
+    function saveBestIfBetter(ms) {
+      const key = getBestKey(gridSize);
+      const saved = localStorage.getItem(key);
+      if (!saved || ms < parseInt(saved, 10)) {
+        localStorage.setItem(key, String(ms));
+        bestDisplayEl.textContent = formatTime(ms);
+        return true;
+      }
+      return false;
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      startTimestamp = performance.now() - elapsedMs;
+      timerInterval = setInterval(() => {
+        elapsedMs = performance.now() - startTimestamp;
+        timeDisplayEl.textContent = formatTime(elapsedMs);
+      }, 50);
+    }
+
+    function resetStats() {
+      stopTimer();
+      moves = 0;
+      elapsedMs = 0;
+      hasStarted = false;
+      isSolved = false;
+      selectedTileId = null;
+      dragState = null;
+      timeDisplayEl.textContent = "0:00.0";
+      movesDisplayEl.textContent = formatMoves(0);
+      loadBest();
+    }
+
+    function fitBoardToStage() {
+      const stageRect = boardStageEl.getBoundingClientRect();
+      if (stageRect.width === 0 || stageRect.height === 0) return;
+
+      const stageRatio = stageRect.width / stageRect.height;
+      let targetW, targetH;
+
+      if (stageRatio > imageRatio) {
+        targetH = stageRect.height;
+        targetW = targetH * imageRatio;
+      } else {
+        targetW = stageRect.width;
+        targetH = targetW / imageRatio;
+      }
+
+      boardWrapEl.style.width = `${Math.floor(targetW)}px`;
+      boardWrapEl.style.height = `${Math.floor(targetH)}px`;
+    }
+
+    function checkImage() {
+      const img = new Image();
+      img.onload = () => {
+        errorBoxEl.style.display = "none";
+        if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+          imageRatio = img.naturalWidth / img.naturalHeight;
+        }
+        previewOverlayEl.style.backgroundImage = `url('${IMAGE_SRC}')`;
+        fitBoardToStage();
+        renderPositions();
+      };
+      img.onerror = () => {
+        errorBoxEl.style.display = "block";
+        fitBoardToStage();
+      };
+      img.src = IMAGE_SRC;
+    }
+
+    function initGame() {
+      gridSize = parseInt(levelSelectEl.value, 10);
+      resetStats();
+      isPreviewVisible = false;
+      previewOverlayEl.classList.remove("visible");
+      previewBtn.classList.remove("active");
+      menuModalEl.classList.remove("show");
+      winModalEl.classList.remove("show");
+
+      const total = gridSize * gridSize;
+      tiles = Array.from({ length: total }, (_, i) => i);
+      shuffleTiles();
+      buildBoardDOM();
+      fitBoardToStage();
+      renderPositions();
+    }
+
+    function shuffleTiles() {
+      for (let i = tiles.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
+      }
+      if (checkSolvedState()) shuffleTiles();
+    }
+
+    function buildBoardDOM() {
+      boardEl.innerHTML = "";
+      tileElements = {};
+      const pct = 100 / gridSize;
+      const total = gridSize * gridSize;
+
+      for (let tileId = 0; tileId < total; tileId++) {
+        const el = document.createElement("div");
+        el.className = "tile";
+        el.style.width = `${pct}%`;
+        el.style.height = `${pct}%`;
+        el.style.backgroundImage = `url('${IMAGE_SRC}')`;
+        el.style.backgroundSize = `${gridSize * 100}% ${gridSize * 100}%`;
+
+        const targetRow = Math.floor(tileId / gridSize);
+        const targetCol = tileId % gridSize;
+        const posX = gridSize > 1 ? (targetCol / (gridSize - 1)) * 100 : 0;
+        const posY = gridSize > 1 ? (targetRow / (gridSize - 1)) * 100 : 0;
+        el.style.backgroundPosition = `${posX}% ${posY}%`;
+
+        const numEl = document.createElement("div");
+        numEl.className = showNumbers ? "tile-number" : "tile-number hidden";
+        numEl.textContent = tileId + 1;
+        el.appendChild(numEl);
+
+        el.addEventListener("pointerdown", (e) => onPointerDown(e, tileId));
+        boardEl.appendChild(el);
+        tileElements[tileId] = el;
+      }
+    }
+
+    function renderPositions() {
+      const pct = 100 / gridSize;
+      for (let pos = 0; pos < tiles.length; pos++) {
+        const tileId = tiles[pos];
+        const el = tileElements[tileId];
+        if (!el) continue;
+        const row = Math.floor(pos / gridSize);
+        const col = pos % gridSize;
+        el.style.left = `${col * pct}%`;
+        el.style.top = `${row * pct}%`;
+      }
+    }
+
+    function clearHighlights() {
+      Object.values(tileElements).forEach((el) => {
+        el.classList.remove("drop-target", "selected", "dragging");
+      });
+    }
+
+    function getPosFromPoint(clientX, clientY) {
+      const rect = boardEl.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      if (x < 0 || y < 0 || x >= rect.width || y >= rect.height) return -1;
+      const col = Math.floor((x / rect.width) * gridSize);
+      const row = Math.floor((y / rect.height) * gridSize);
+      return row * gridSize + col;
+    }
+
+    function swapPositions(posA, posB) {
+      if (posA === posB || posA < 0 || posB < 0) return;
+
+      if (!hasStarted) {
+        hasStarted = true;
+        startTimer();
+      }
+
+      [tiles[posA], tiles[posB]] = [tiles[posB], tiles[posA]];
+      moves++;
+      movesDisplayEl.textContent = formatMoves(moves);
+      renderPositions();
+
+      if (checkSolvedState()) {
+        isSolved = true;
+        elapsedMs = performance.now() - startTimestamp;
+        stopTimer();
+        timeDisplayEl.textContent = formatTime(elapsedMs);
+        const isRecord = saveBestIfBetter(elapsedMs);
+        winTimeEl.textContent = formatTime(elapsedMs);
+        winMovesEl.textContent = String(moves);
+        winMessageEl.textContent = isRecord
+          ? "Nowy rekord na tym poziomie! Pochwal się wynikiem w komentarzu."
+          : "Udało Ci się ułożyć zdjęcie! Pochwal się wynikiem w komentarzu.";
+        setTimeout(() => winModalEl.classList.add("show"), 220);
+      }
+    }
+
+    function onPointerDown(e, tileId) {
+      if (isSolved || isPreviewVisible || dragState) return;
+      e.preventDefault();
+
+      const el = tileElements[tileId];
+      const startPos = tiles.indexOf(tileId);
+      const boardRect = boardEl.getBoundingClientRect();
+      const tileRect = el.getBoundingClientRect();
+
+      dragState = {
+        pointerId: e.pointerId,
+        tileId,
+        startPos,
+        startX: e.clientX,
+        startY: e.clientY,
+        offsetX: e.clientX - tileRect.left,
+        offsetY: e.clientY - tileRect.top,
+        boardRect,
+        moved: false,
+        targetPos: -1
+      };
+
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch (_) {}
+
+      el.addEventListener("pointermove", onPointerMove);
+      el.addEventListener("pointerup", onPointerUp);
+      el.addEventListener("pointercancel", onPointerUp);
+    }
+
+    function onPointerMove(e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      e.preventDefault();
+
+      const dx = e.clientX - dragState.startX;
+      const dy = e.clientY - dragState.startY;
+      const el = tileElements[dragState.tileId];
+
+      if (!dragState.moved && Math.hypot(dx, dy) > 8) {
+        dragState.moved = true;
+        selectedTileId = null;
+        clearHighlights();
+        el.classList.add("dragging");
+      }
+
+      if (!dragState.moved) return;
+
+      const x = e.clientX - dragState.boardRect.left - dragState.offsetX;
+      const y = e.clientY - dragState.boardRect.top - dragState.offsetY;
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+
+      Object.values(tileElements).forEach((t) => t.classList.remove("drop-target"));
+      const hoverPos = getPosFromPoint(e.clientX, e.clientY);
+      dragState.targetPos = hoverPos;
+      if (hoverPos !== -1 && hoverPos !== dragState.startPos) {
+        const targetTileId = tiles[hoverPos];
+        tileElements[targetTileId].classList.add("drop-target");
+      }
+    }
+
+    function onPointerUp(e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+
+      const { tileId, startPos, moved, targetPos } = dragState;
+      const el = tileElements[tileId];
+
+      el.removeEventListener("pointermove", onPointerMove);
+      el.removeEventListener("pointerup", onPointerUp);
+      el.removeEventListener("pointercancel", onPointerUp);
+      try {
+        el.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+
+      dragState = null;
+      el.classList.remove("dragging");
+      Object.values(tileElements).forEach((t) => t.classList.remove("drop-target"));
+
+      if (moved) {
+        if (targetPos !== -1 && targetPos !== startPos) {
+          swapPositions(startPos, targetPos);
+        } else {
+          renderPositions();
+        }
+      } else {
+        if (selectedTileId === null) {
+          selectedTileId = tileId;
+          el.classList.add("selected");
+        } else if (selectedTileId === tileId) {
+          selectedTileId = null;
+          el.classList.remove("selected");
+        } else {
+          const posA = tiles.indexOf(selectedTileId);
+          const posB = tiles.indexOf(tileId);
+          selectedTileId = null;
+          clearHighlights();
+          swapPositions(posA, posB);
+        }
+      }
+    }
+
+    function checkSolvedState() {
+      for (let i = 0; i < tiles.length; i++) {
+        if (tiles[i] !== i) return false;
+      }
+      return true;
+    }
+
+    function toggleFullscreen() {
+      const docEl = document.documentElement;
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        if (docEl.requestFullscreen) {
+          docEl.requestFullscreen().catch(() => {});
+        } else if (docEl.webkitRequestFullscreen) {
+          docEl.webkitRequestFullscreen();
+        }
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      }
+      menuModalEl.classList.remove("show");
+    }
+
+    previewBtn.addEventListener("click", () => {
+      isPreviewVisible = !isPreviewVisible;
+      previewOverlayEl.classList.toggle("visible", isPreviewVisible);
+      previewBtn.classList.toggle("active", isPreviewVisible);
+    });
+
+    previewOverlayEl.addEventListener("click", () => {
+      isPreviewVisible = false;
+      previewOverlayEl.classList.remove("visible");
+      previewBtn.classList.remove("active");
+    });
+
+    menuBtn.addEventListener("click", () => {
+      loadBest();
+      menuModalEl.classList.add("show");
+    });
+
+    closeMenuBtn.addEventListener("click", () => {
+      menuModalEl.classList.remove("show");
+    });
+
+    menuModalEl.addEventListener("click", (e) => {
+      if (e.target === menuModalEl) menuModalEl.classList.remove("show");
+    });
+
+    levelSelectEl.addEventListener("change", initGame);
+    newGameBtn.addEventListener("click", initGame);
+    fullscreenBtn.addEventListener("click", toggleFullscreen);
+
+    toggleNumbersBtn.addEventListener("click", () => {
+      showNumbers = !showNumbers;
+      toggleNumbersBtn.textContent = showNumbers ? "Numery: WŁ." : "Numery: WYŁ.";
+      document.querySelectorAll(".tile-number").forEach((el) => {
+        el.classList.toggle("hidden", !showNumbers);
+      });
+    });
+
+    closeWinBtn.addEventListener("click", () => {
+      winModalEl.classList.remove("show");
+    });
+
+    playAgainBtn.addEventListener("click", initGame);
+    window.addEventListener("resize", fitBoardToStage);
+
+    checkImage();
+    initGame();
+  </script>
+</body>
+</html>
