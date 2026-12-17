@@ -2,12 +2,15 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
   <title>Układanka na czas</title>
 
   <!-- Podgląd linku na Facebooku -->
   <meta property="og:title" content="Układanka na czas — ułóż zdjęcie!" />
-  <meta property="og:description" content="Sprawdź, w ile sekund ułożysz tę przesuwną układankę. Pochwal się wynikiem w komentarzu!" />
+  <meta property="og:description" content="Sprawdź, w ile sekund ułożysz zdjęcie, zamieniając kafelki miejscami. Pochwal się wynikiem w komentarzu!" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://wzg-dot.github.io/ukladanka-2/" />
   <meta property="og:image" content="https://wzg-dot.github.io/ukladanka-2/puzzle.jpg" />
@@ -20,64 +23,82 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
       background: #0f172a;
       color: #f8fafc;
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      padding: 12px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
     .app {
       width: 100%;
-      max-width: 460px;
-      background: #1e293b;
-      border-radius: 20px;
-      padding: 16px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
-      border: 1px solid #334155;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+      gap: 6px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
     }
 
     h1 {
-      font-size: 1.35rem;
-      text-align: center;
-      margin-bottom: 14px;
+      font-size: 1.05rem;
       font-weight: 800;
-      letter-spacing: 0.3px;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
     }
 
     .controls-row {
       display: grid;
       grid-template-columns: 1fr auto;
-      gap: 8px;
-      margin-bottom: 8px;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .controls-row-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 12px;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     select, button {
       font-family: inherit;
-      font-size: 0.92rem;
+      font-size: 0.85rem;
       font-weight: 600;
-      border-radius: 12px;
-      padding: 10px 12px;
-      border: 1px solid #475569;
-      background: #0f172a;
+      border-radius: 10px;
+      padding: 8px 10px;
+      border: 1px solid #334155;
+      background: #1e293b;
       color: #f8fafc;
       cursor: pointer;
-      transition: transform 0.08s ease, background 0.15s ease;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
     }
 
     button:active {
-      transform: scale(0.97);
+      transform: scale(0.96);
+    }
+
+    .btn-icon {
+      padding: 6px 10px;
+      font-size: 0.95rem;
+      line-height: 1;
     }
 
     .btn-primary {
@@ -96,524 +117,20 @@
     .stats {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .stat-box {
-      background: #0f172a;
+      background: #1e293b;
       border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 8px 6px;
+      border-radius: 10px;
+      padding: 5px 4px;
       text-align: center;
     }
 
     .stat-label {
-      font-size: 0.68rem;
+      font-size: 0.62rem;
       color: #94a3b8;
       text-transform: uppercase;
-      letter-spacing: 0.6px;
-      margin-bottom: 2px;
-    }
-
-    .stat-value {
-      font-size: 1.05rem;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      color: #f8fafc;
-    }
-
-    .board-wrap {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 3 / 4;
-      background: #0f172a;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 2px solid #334155;
-      margin-bottom: 10px;
-      user-select: none;
-    }
-
-    .board {
-      position: relative;
-      width: 100%;
-      height: 100%;
-    }
-
-    .tile {
-      position: absolute;
-      border-radius: 6px;
-      border: 1px solid rgba(15, 23, 42, 0.7);
-      background-repeat: no-repeat;
-      cursor: pointer;
-      transition: left 0.14s ease, top 0.14s ease;
-      overflow: hidden;
-    }
-
-    .tile-number {
-      position: absolute;
-      top: 4px;
-      left: 4px;
-      background: rgba(15, 23, 42, 0.78);
-      color: #fff;
-      font-size: 0.72rem;
-      font-weight: 700;
-      min-width: 20px;
-      height: 20px;
-      padding: 0 5px;
-      border-radius: 5px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      pointer-events: none;
-    }
-
-    .tile-number.hidden {
-      display: none;
-    }
-
-    .preview-overlay {
-      position: absolute;
-      inset: 0;
-      background-color: #0f172a;
-      background-size: cover;
-      background-position: center;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
-      z-index: 10;
-    }
-
-    .preview-overlay.visible {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .hint {
-      text-align: center;
-      font-size: 0.82rem;
-      color: #94a3b8;
-    }
-
-    .error-box {
-      display: none;
-      background: #451a03;
-      border: 1px solid #f59e0b;
-      color: #fde68a;
-      padding: 10px 12px;
-      border-radius: 12px;
-      font-size: 0.85rem;
-      margin-bottom: 10px;
-      text-align: center;
-    }
-
-    /* Modal wygranej */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.82);
-      display: none;
-      justify-content: center;
-      align-items: center;
-      padding: 16px;
-      z-index: 100;
-    }
-
-    .modal-backdrop.show {
-      display: flex;
-    }
-
-    .modal {
-      width: 100%;
-      max-width: 340px;
-      background: #1e293b;
-      border: 1px solid #38bdf8;
-      border-radius: 20px;
-      padding: 22px 18px;
-      text-align: center;
-      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.6);
-    }
-
-    .modal h2 {
-      font-size: 1.4rem;
-      margin-bottom: 8px;
-      color: #38bdf8;
-    }
-
-    .modal p {
-      font-size: 0.95rem;
-      color: #cbd5e1;
-      margin-bottom: 14px;
-    }
-
-    .modal-stats {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-
-    .modal-stat {
-      background: #0f172a;
-      border-radius: 12px;
-      padding: 10px;
-      border: 1px solid #334155;
-    }
-
-    .modal-stat span {
-      display: block;
-      font-size: 0.72rem;
-      color: #94a3b8;
-      text-transform: uppercase;
-    }
-
-    .modal-stat strong {
-      font-size: 1.2rem;
-      color: #f8fafc;
-    }
-
-    .modal-actions {
-      display: flex;
-      gap: 8px;
-    }
-
-    .modal-actions button {
-      flex: 1;
-    }
-  </style>
-</head>
-<body>
-  <div class="app">
-    <h1>🧩 Układanka na czas</h1>
-
-    <div class="error-box" id="errorBox">
-      Nie udało się wczytać pliku <strong>puzzle.jpg</strong>. Sprawdź, czy znajduje się w tym samym folderze co index.html.
-    </div>
-
-    <div class="controls-row">
-      <select id="levelSelect" aria-label="Poziom trudności">
-        <option value="3">Łatwy (3×3 — 8 kawałków)</option>
-        <option value="4" selected>Średni (4×4 — 15 kawałków)</option>
-        <option value="5">Trudny (5×5 — 24 kawałki)</option>
-        <option value="6">Ekspert (6×6 — 35 kawałków)</option>
-        <option value="7">Mistrz (7×7 — 48 kawałków)</option>
-      </select>
-      <button class="btn-primary" id="newGameBtn">Nowa gra</button>
-    </div>
-
-    <div class="controls-row-2">
-      <button id="toggleNumbersBtn" class="btn-active">Numery: WŁ.</button>
-      <button id="previewBtn">Podgląd</button>
-    </div>
-
-    <div class="stats">
-      <div class="stat-box">
-        <div class="stat-label">Czas</div>
-        <div class="stat-value" id="timeDisplay">00:00</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Ruchy</div>
-        <div class="stat-value" id="movesDisplay">0</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Rekord</div>
-        <div class="stat-value" id="bestDisplay">—</div>
-      </div>
-    </div>
-
-    <div class="board-wrap" id="boardWrap">
-      <div class="board" id="board"></div>
-      <div class="preview-overlay" id="previewOverlay"></div>
-    </div>
-
-    <div class="hint">Klikaj kafelki obok pustego pola, aby ułożyć zdjęcie. Czas startuje przy pierwszym ruchu.</div>
-  </div>
-
-  <div class="modal-backdrop" id="winModal">
-    <div class="modal">
-      <h2>Brawo! 🎉</h2>
-      <p id="winMessage">Udało Ci się ułożyć zdjęcie!</p>
-      <div class="modal-stats">
-        <div class="modal-stat">
-          <span>Czas</span>
-          <strong id="winTime">00:00</strong>
-        </div>
-        <div class="modal-stat">
-          <span>Ruchy</span>
-          <strong id="winMoves">0</strong>
-        </div>
-      </div>
-      <div class="modal-actions">
-        <button id="closeModalBtn">Zobacz obrazek</button>
-        <button class="btn-primary" id="playAgainBtn">Zagraj jeszcze raz</button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const IMAGE_SRC = "puzzle.jpg";
-
-    const boardEl = document.getElementById("board");
-    const boardWrapEl = document.getElementById("boardWrap");
-    const previewOverlayEl = document.getElementById("previewOverlay");
-    const levelSelectEl = document.getElementById("levelSelect");
-    const newGameBtn = document.getElementById("newGameBtn");
-    const toggleNumbersBtn = document.getElementById("toggleNumbersBtn");
-    const previewBtn = document.getElementById("previewBtn");
-    const timeDisplayEl = document.getElementById("timeDisplay");
-    const movesDisplayEl = document.getElementById("movesDisplay");
-    const bestDisplayEl = document.getElementById("bestDisplay");
-    const errorBoxEl = document.getElementById("errorBox");
-
-    const winModalEl = document.getElementById("winModal");
-    const winMessageEl = document.getElementById("winMessage");
-    const winTimeEl = document.getElementById("winTime");
-    const winMovesEl = document.getElementById("winMoves");
-    const closeModalBtn = document.getElementById("closeModalBtn");
-    const playAgainBtn = document.getElementById("playAgainBtn");
-
-    let gridSize = parseInt(levelSelectEl.value, 10);
-    let tiles = []; // indeks = pozycja na planszy, wartość = docelowy numer kafelka (0..n-2), null = puste pole
-    let tileElements = {};
-    let emptyIndex = 0;
-    let showNumbers = true;
-    let moves = 0;
-    let seconds = 0;
-    let timerInterval = null;
-    let hasStarted = false;
-    let isSolved = false;
-    let isPreviewVisible = false;
-
-    function formatTime(sec) {
-      const m = String(Math.floor(sec / 60)).padStart(2, "0");
-      const s = String(sec % 60).padStart(2, "0");
-      return `${m}:${s}`;
-    }
-
-    function getBestKey(size) {
-      return `wzg_puzzle_best_${size}`;
-    }
-
-    function loadBest() {
-      const saved = localStorage.getItem(getBestKey(gridSize));
-      bestDisplayEl.textContent = saved ? formatTime(parseInt(saved, 10)) : "—";
-    }
-
-    function saveBestIfBetter(sec) {
-      const key = getBestKey(gridSize);
-      const saved = localStorage.getItem(key);
-      if (!saved || sec < parseInt(saved, 10)) {
-        localStorage.setItem(key, String(sec));
-        bestDisplayEl.textContent = formatTime(sec);
-        return true;
-      }
-      return false;
-    }
-
-    function stopTimer() {
-      if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-      }
-    }
-
-    function startTimer() {
-      stopTimer();
-      timerInterval = setInterval(() => {
-        seconds++;
-        timeDisplayEl.textContent = formatTime(seconds);
-      }, 1000);
-    }
-
-    function resetStats() {
-      stopTimer();
-      moves = 0;
-      seconds = 0;
-      hasStarted = false;
-      isSolved = false;
-      timeDisplayEl.textContent = "00:00";
-      movesDisplayEl.textContent = "0";
-      loadBest();
-    }
-
-    function checkImage() {
-      const img = new Image();
-      img.onload = () => {
-        errorBoxEl.style.display = "none";
-        const ratio = img.naturalWidth / img.naturalHeight;
-        // Dopasuj proporcje planszy do zdjęcia (w rozsądnych granicach)
-        if (ratio > 0.45 && ratio < 1.8) {
-          boardWrapEl.style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
-        }
-        previewOverlayEl.style.backgroundImage = `url('${IMAGE_SRC}')`;
-        renderPositions();
-      };
-      img.onerror = () => {
-        errorBoxEl.style.display = "block";
-      };
-      img.src = IMAGE_SRC;
-    }
-
-    function initGame() {
-      gridSize = parseInt(levelSelectEl.value, 10);
-      resetStats();
-      isPreviewVisible = false;
-      previewOverlayEl.classList.remove("visible");
-      previewBtn.classList.remove("btn-active");
-      winModalEl.classList.remove("show");
-
-      const total = gridSize * gridSize;
-      tiles = [];
-      for (let i = 0; i < total - 1; i++) tiles.push(i);
-      tiles.push(null);
-      emptyIndex = total - 1;
-
-      shuffleSolvable();
-      buildBoardDOM();
-      renderPositions();
-    }
-
-    function getNeighbors(index) {
-      const row = Math.floor(index / gridSize);
-      const col = index % gridSize;
-      const neighbors = [];
-      if (row > 0) neighbors.push(index - gridSize);
-      if (row < gridSize - 1) neighbors.push(index + gridSize);
-      if (col > 0) neighbors.push(index - 1);
-      if (col < gridSize - 1) neighbors.push(index + 1);
-      return neighbors;
-    }
-
-    function shuffleSolvable() {
-      const steps = gridSize * gridSize * 25;
-      let prevEmpty = -1;
-      for (let i = 0; i < steps; i++) {
-        const neighbors = getNeighbors(emptyIndex).filter((n) => n !== prevEmpty);
-        const pick = neighbors[Math.floor(Math.random() * neighbors.length)];
-        tiles[emptyIndex] = tiles[pick];
-        tiles[pick] = null;
-        prevEmpty = emptyIndex;
-        emptyIndex = pick;
-      }
-      if (checkSolvedState()) shuffleSolvable();
-    }
-
-    function buildBoardDOM() {
-      boardEl.innerHTML = "";
-      tileElements = {};
-      const pct = 100 / gridSize;
-
-      for (let tileId = 0; tileId < gridSize * gridSize - 1; tileId++) {
-        const el = document.createElement("div");
-        el.className = "tile";
-        el.style.width = `calc(${pct}% - 2px)`;
-        el.style.height = `calc(${pct}% - 2px)`;
-        el.style.backgroundImage = `url('${IMAGE_SRC}')`;
-        el.style.backgroundSize = `${gridSize * 100}% ${gridSize * 100}%`;
-
-        const targetRow = Math.floor(tileId / gridSize);
-        const targetCol = tileId % gridSize;
-        const posX = gridSize > 1 ? (targetCol / (gridSize - 1)) * 100 : 0;
-        const posY = gridSize > 1 ? (targetRow / (gridSize - 1)) * 100 : 0;
-        el.style.backgroundPosition = `${posX}% ${posY}%`;
-
-        const numEl = document.createElement("div");
-        numEl.className = showNumbers ? "tile-number" : "tile-number hidden";
-        numEl.textContent = tileId + 1;
-        el.appendChild(numEl);
-
-        el.addEventListener("click", () => handleTileClick(tileId));
-        boardEl.appendChild(el);
-        tileElements[tileId] = el;
-      }
-    }
-
-    function renderPositions() {
-      const pct = 100 / gridSize;
-      for (let pos = 0; pos < tiles.length; pos++) {
-        const tileId = tiles[pos];
-        if (tileId === null) continue;
-        const el = tileElements[tileId];
-        if (!el) continue;
-        const row = Math.floor(pos / gridSize);
-        const col = pos % gridSize;
-        el.style.left = `calc(${col * pct}% + 1px)`;
-        el.style.top = `calc(${row * pct}% + 1px)`;
-      }
-    }
-
-    function handleTileClick(tileId) {
-      if (isSolved || isPreviewVisible) return;
-      const pos = tiles.indexOf(tileId);
-      const neighbors = getNeighbors(emptyIndex);
-      if (!neighbors.includes(pos)) return;
-
-      if (!hasStarted) {
-        hasStarted = true;
-        startTimer();
-      }
-
-      tiles[emptyIndex] = tileId;
-      tiles[pos] = null;
-      emptyIndex = pos;
-
-      moves++;
-      movesDisplayEl.textContent = String(moves);
-      renderPositions();
-
-      if (checkSolvedState()) {
-        isSolved = true;
-        stopTimer();
-        const isRecord = saveBestIfBetter(seconds);
-        winTimeEl.textContent = formatTime(seconds);
-        winMovesEl.textContent = String(moves);
-        winMessageEl.textContent = isRecord
-          ? "Nowy rekord na tym poziomie! Pochwal się wynikiem w komentarzu."
-          : "Udało Ci się ułożyć zdjęcie! Pochwal się wynikiem w komentarzu.";
-        setTimeout(() => winModalEl.classList.add("show"), 250);
-      }
-    }
-
-    function checkSolvedState() {
-      for (let i = 0; i < tiles.length - 1; i++) {
-        if (tiles[i] !== i) return false;
-      }
-      return tiles[tiles.length - 1] === null;
-    }
-
-    levelSelectEl.addEventListener("change", initGame);
-    newGameBtn.addEventListener("click", initGame);
-
-    toggleNumbersBtn.addEventListener("click", () => {
-      showNumbers = !showNumbers;
-      toggleNumbersBtn.textContent = showNumbers ? "Numery: WŁ." : "Numery: WYŁ.";
-      toggleNumbersBtn.classList.toggle("btn-active", showNumbers);
-      document.querySelectorAll(".tile-number").forEach((el) => {
-        el.classList.toggle("hidden", !showNumbers);
-      });
-    });
-
-    previewBtn.addEventListener("click", () => {
-      isPreviewVisible = !isPreviewVisible;
-      previewOverlayEl.classList.toggle("visible", isPreviewVisible);
-      previewBtn.classList.toggle("btn-active", isPreviewVisible);
-    });
-
-    previewOverlayEl.addEventListener("click", () => {
-      isPreviewVisible = false;
-      previewOverlayEl.classList.remove("visible");
-      previewBtn.classList.remove("btn-active");
-    });
-
-    closeModalBtn.addEventListener("click", () => {
-      winModalEl.classList.remove("show");
-    });
-
-    playAgainBtn.addEventListener("click", initGame);
-
-    checkImage();
-    initGame();
-  </script>
-</body>
-</html>
+      
